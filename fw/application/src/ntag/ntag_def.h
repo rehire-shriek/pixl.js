@@ -23,7 +23,7 @@ typedef enum { NTAG_215, NTAG_I2C_PLUS_2K } ntag_type_t;
 typedef struct {
     // picking largest size for internal buffer
     // internal struct for storing i2c 2k data is contiguous wrt nfc pages, including storing sram pages
-    uint8_t data[NTAG_I2C_2K_DATA_SIZE];
+    uint8_t data[NTAG_I2C_2K_DATA_SIZE + NTAG_NFC_CNT_SIZE];
     
     uint8_t notes[128];
     bool read_only;
