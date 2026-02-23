@@ -110,6 +110,17 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
     case NFC_CMD_READ:
         NRF_LOG_INFO("NFC Read Block %d", block_num);
         int full_block = ((int) ntag_emu.sector * 256 + block_num);
+        // Read-protect pages >= AUTH0 when PROT bit is set (audit 3.8)
+        if (ntag_emu.ntag.type == NTAG_215) {
+            uint8_t auth0 = plain[131 * 4 + 3];
+            uint8_t access = plain[132 * 4];
+            bool prot_read = (access >> 7) & 1; // PROT bit: 1 = read+write, 0 = write-only
+            if (prot_read && auth0 != 0xFF && full_block >= auth0 && !ntag_emu.pwd_authenticated) {
+                NRF_LOG_INFO("NFC Read denied: page %d requires auth (AUTH0=%d, PROT=1)", full_block, auth0);
+                hal_send_ack_nack(0x0);
+                break;
+            }
+        }
         if ((full_block + 3) * 4 < _ntag_data_size(&ntag_emu.ntag)) {
             static uint8_t chunk_data[16] = {0};
             memcpy(chunk_data, &plain[full_block*4], 16);
@@ -194,6 +205,17 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
             (end_page + 1) * 4 > _ntag_data_size(&ntag_emu.ntag)) {
             hal_send_ack_nack(0x0);
             break;
+        }
+        // Read-protect pages >= AUTH0 when PROT bit is set (audit 3.8)
+        if (ntag_emu.ntag.type == NTAG_215) {
+            uint8_t auth0 = plain[131 * 4 + 3];
+            uint8_t access = plain[132 * 4];
+            bool prot_read = (access >> 7) & 1;
+            if (prot_read && auth0 != 0xFF && end_page >= auth0 && !ntag_emu.pwd_authenticated) {
+                NRF_LOG_INFO("NFC Fast Read denied: pages %d-%d requires auth (AUTH0=%d, PROT=1)", start_page, end_page, auth0);
+                hal_send_ack_nack(0x0);
+                break;
+            }
         }
 
         if (ntag_emu.ntag.type == NTAG_I2C_PLUS_2K && start_page == 0xed && end_page == 0xed) {
