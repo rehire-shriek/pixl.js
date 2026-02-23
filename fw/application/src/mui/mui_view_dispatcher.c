@@ -33,6 +33,9 @@ static void mui_view_dispatcher_on_input(mui_view_port_t *p_vp,
 
 mui_view_dispatcher_t *mui_view_dispatcher_create() {
     mui_view_dispatcher_t *p_dsp = mui_mem_malloc(sizeof(mui_view_dispatcher_t));
+    if (p_dsp == NULL) {
+        return NULL;
+    }
     mui_view_dict_init(p_dsp->views);
     p_dsp->p_view_port = mui_view_port_create();
     p_dsp->p_view_port->draw_cb = mui_view_dispatcher_on_draw;

@@ -2,6 +2,9 @@
 
 mui_scene_dispatcher_t *mui_scene_dispatcher_create() {
     mui_scene_dispatcher_t *p_dispatcher = mui_mem_malloc(sizeof(mui_scene_dispatcher_t));
+    if (p_dispatcher == NULL) {
+        return NULL;
+    }
     scene_id_stack_init(p_dispatcher->scene_id_stack);
     p_dispatcher->p_scene_defines = NULL;
     p_dispatcher->scene_num = 0;

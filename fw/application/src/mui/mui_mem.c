@@ -4,6 +4,8 @@
 
 #include <string.h>
 
+#include "nrf_log.h"
+
 #ifdef MUI_MEM_USE_TLSF
 
 static uint8_t m_mem[MUI_MEM_BUFF_SIZE];
@@ -28,7 +30,13 @@ void mui_mem_deinit() {
     tlsf_destroy(m_tlsf);
     m_tlsf = NULL;
 }
-void *mui_mem_malloc(size_t size) { return tlsf_malloc(m_tlsf, size); }
+void *mui_mem_malloc(size_t size) {
+    void *p = tlsf_malloc(m_tlsf, size);
+    if (p == NULL) {
+        NRF_LOG_ERROR("mui_mem_malloc: alloc failed, size=%d", size);
+    }
+    return p;
+}
 void *mui_mem_realloc(void *p, size_t new_size) { return tlsf_realloc(m_tlsf, p, new_size); }
 void mui_mem_free(void *p) { tlsf_free(m_tlsf, p); }
 
@@ -57,7 +65,13 @@ void mui_mem_deinit() {
     // nop
 }
 
-void *mui_mem_malloc(size_t size) { return malloc(size); }
+void *mui_mem_malloc(size_t size) {
+    void *p = malloc(size);
+    if (p == NULL) {
+        NRF_LOG_ERROR("mui_mem_malloc: alloc failed, size=%d", size);
+    }
+    return p;
+}
 void *mui_mem_realloc(void *p, size_t new_size) { return realloc(p, new_size); }
 void mui_mem_free(void *p) { return free(p); }
 void mui_mem_monitor(mui_mem_monitor_t *p_mon) {}

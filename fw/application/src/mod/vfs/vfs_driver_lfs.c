@@ -280,6 +280,9 @@ int32_t vfs_lfs_rename_dir(const char *old_dir, const char *new_dir) {
 /**file operations*/
 int32_t vfs_lfs_open_file(const char *file, vfs_file_t *fd, uint32_t flags) {
     lfs_file_t *p_file = mui_mem_malloc(sizeof(lfs_file_t));
+    if (!p_file) {
+        return VFS_ERR_NOMEM;
+    }
     int32_t err = lfs_file_open(&lfs, p_file, file, vfs_lfs_map_flags(flags));
     if (err != LFS_ERR_OK) {
         mui_mem_free(p_file);
