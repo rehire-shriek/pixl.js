@@ -23,6 +23,7 @@
 #define AMIIBOLINK_MENU_MODE 2
 #define AMIIBOLINK_MENU_VER 3
 #define AMIIBOLINK_MENU_AUTO_GENERATE 4
+#define AMIIBOLINK_MENU_UID_RANDOMIZE 5
 
 void amiibolink_scene_menu_on_event(mui_list_view_event_t event, mui_list_view_t *p_list_view,
                                     mui_list_item_t *p_item) {
@@ -36,6 +37,12 @@ void amiibolink_scene_menu_on_event(mui_list_view_event_t event, mui_list_view_t
             mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, AMIIBOLINK_SCENE_MENU_MODE);
         } else if (menu_code == AMIIBOLINK_MENU_VER) {
             mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, AMIIBOLINK_SCENE_MENU_VER);
+        } else if (menu_code == AMIIBOLINK_MENU_UID_RANDOMIZE) {
+            settings_data_t *p_settings = settings_get_data();
+            p_settings->amiibolink_uid_randomize = !p_settings->amiibolink_uid_randomize;
+            settings_save();
+            mui_scene_dispatcher_previous_scene(app->p_scene_dispatcher);
+            mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, AMIIBOLINK_SCENE_MENU);
         } else if (menu_code == AMIIBOLINK_MENU_BACK_EXIT) {
             mini_app_launcher_kill(mini_app_launcher(), MINI_APP_ID_AMIIBOLINK);
         }
@@ -70,6 +77,10 @@ void amiibolink_scene_menu_on_enter(void *user_data) {
                 : (p_settings->amiibo_link_ver == BLE_AMIIBOLINK_VER_V1 ? "V1" : "AmiLoop"));
     mui_list_view_add_item_ext(app->p_list_view, ICON_PROTO, getLangString(_L_COMPATIBLE_MODE), txt,
                                (void *)AMIIBOLINK_MENU_VER);
+    sprintf(txt, "[%s]", p_settings->amiibolink_uid_randomize ? getLangString(_L_ON) : getLangString(_L_OFF));
+    mui_list_view_add_item_ext(app->p_list_view, ICON_AUTO, getLangString(_L_AUTO_UID_RANDOMIZE), txt,
+                               (void *)AMIIBOLINK_MENU_UID_RANDOMIZE);
+
     mui_list_view_add_item_ext(app->p_list_view, ICON_VER, getLangString(_L_TAG_DETAILS), NULL,
                                (void *)AMIIBOLINK_MENU_BACK_MAIN);
 

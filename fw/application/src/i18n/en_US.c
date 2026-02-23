@@ -193,4 +193,5 @@ const char * const lang_en_US[_L_COUNT] = {
     [_L_APP_GAME_TINY_INVADERS] = "Invaders",
     [_L_APP_GAME_TINY_LANDER] = "Lander",
     [_L_APP_GAME_TINY_TRIS] = "Tris",
+    [_L_AUTO_UID_RANDOMIZE] = "Auto UID Rotate",
 };

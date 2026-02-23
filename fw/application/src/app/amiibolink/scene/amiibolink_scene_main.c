@@ -114,7 +114,7 @@ static void ntag_update_cb(ntag_event_type_t type, void *context, ntag_t *p_ntag
     if (type == NTAG_EVENT_TYPE_WRITTEN && app->amiibolink_mode != BLE_AMIIBOLINK_MODE_RANDOM) {
         ntag_update(app, app->p_amiibolink_view->index, p_ntag);
         mui_update(mui());
-    } else if (type == NTAG_EVENT_TYPE_READ && app->amiibolink_mode == BLE_AMIIBOLINK_MODE_RANDOM_AUTO_GEN) {
+    } else if (type == NTAG_EVENT_TYPE_READ && settings_get_data()->amiibolink_uid_randomize) {
         app_timer_stop(m_amiibo_gen_delay_timer);
         app_timer_start(m_amiibo_gen_delay_timer, APP_TIMER_TICKS(1000), app);
     }
