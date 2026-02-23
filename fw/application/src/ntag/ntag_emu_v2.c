@@ -39,6 +39,7 @@ typedef struct {
     ntag_update_cb_t update_cb;
     void *cb_context;
     bool pwd_authenticated;
+    uint32_t nfc_cnt;  // 24-bit NFC counter, returned by READ_CNT (audit 4.2)
 } ntag_emu_t;
 
 ntag_emu_t ntag_emu = {0};
@@ -76,6 +77,7 @@ static const uint8_t N2E_SELECT_BANK[1] = {0x0a};
 #define NFC_CMD_PWD_AUTH 0x1B
 #define NFC_CMD_FAST_READ 0x3A
 #define NFC_CMD_FAST_WRITE 0xA6
+#define NFC_CMD_READ_CNT 0x39
 #define NFC_CMD_SECTOR_SELECT 0xC2
 
 // N2ELITE COMMANDS
@@ -249,6 +251,15 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
         }
         break;
     }
+    case NFC_CMD_READ_CNT: {
+        // NTAG215 24-bit NFC counter, returned as 3 bytes LSB-first (audit 4.2)
+        uint8_t cnt_bytes[3];
+        cnt_bytes[0] = (ntag_emu.nfc_cnt) & 0xFF;
+        cnt_bytes[1] = (ntag_emu.nfc_cnt >> 8) & 0xFF;
+        cnt_bytes[2] = (ntag_emu.nfc_cnt >> 16) & 0xFF;
+        hal_nfc_send(cnt_bytes, 3);
+        break;
+    }
     case N2_CMD_GET_INFO:
         N2E_INFO[0] = 0;
         hal_nfc_send(N2E_INFO, 4);
@@ -305,6 +316,11 @@ static void nfc_callback(void *p_context, hal_nfc_event_t event, const uint8_t *
     case HAL_NFC_EVENT_FIELD_OFF:
         bsp_board_led_off(BSP_BOARD_LED_0);
         ntag_emu.pwd_authenticated = false;
+        // Increment 24-bit NFC counter on each session (audit 4.2).
+        // Real NTAG215 increments on first valid read after field-on.
+        if (ntag_emu.nfc_cnt < 0xFFFFFF) {
+            ntag_emu.nfc_cnt++;
+        }
         if (ntag_emu.dirty) {
             ntag_event_type_t type = NTAG_EVENT_TYPE_WRITTEN;
             app_sched_event_put(&type, sizeof(ntag_event_type_t), update_ntag_handler);
@@ -383,6 +399,7 @@ void ntag_emu_set_tag(const ntag_t *ntag) {
     ntag_emu.sector = 0;
     ntag_emu.is_selecting_sector = 0;
     ntag_emu.pwd_authenticated = false;
+    ntag_emu.nfc_cnt = 0;
     ntag_emu.busy = false;
     NVIC_EnableIRQ(NFCT_IRQn);
 
