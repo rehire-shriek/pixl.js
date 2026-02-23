@@ -62,7 +62,7 @@ void ble_amiibolink_send_cmd_v2(uint16_t cmd) {
         link_data.key1, link_data.key2 // 随机密钥
     };
 
-    nrf_crypto_aes_context_t aes_ecb_ctx;
+    nrf_crypto_aes_context_t aes_ecb_ctx = {0};
     size_t out_len = 16;
     ret_code_t err = nrf_crypto_aes_crypt(
         &aes_ecb_ctx,
@@ -101,7 +101,7 @@ void ble_amiibolink_send_data_v2(uint8_t* data, size_t data_len) {
         link_data.key1, link_data.key2 // 随机密钥
     };
 
-    nrf_crypto_aes_context_t aes_ecb_ctx;
+    nrf_crypto_aes_context_t aes_ecb_ctx = {0};
     size_t out_len = sizeof(link_data.data);
     ret_code_t err = nrf_crypto_aes_crypt(
         &aes_ecb_ctx,
@@ -240,7 +240,7 @@ void ble_amiibolink_received_data_v2(const uint8_t *data, size_t length) {
     // key1 key2 datalen dedatalen data
     link_data_t *link_data = (link_data_t *) data;
 
-    nrf_crypto_aes_context_t aes_ecb_ctx;
+    nrf_crypto_aes_context_t aes_ecb_ctx = {0};
 
     uint8_t buf[MAX_MTU_DAT_SIZE];
     size_t out_len = sizeof(buf);
