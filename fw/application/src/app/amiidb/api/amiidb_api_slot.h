@@ -30,5 +30,6 @@ int32_t amiidb_api_slot_info(uint8_t slot, amiidb_slot_info_t * p_info);
 int32_t amiidb_api_slot_list(amiibo_slot_info_cb_t cb, void* ctx);
 
 int32_t amiidb_api_slot_set_readonly(uint8_t slot, bool readonly);
+int32_t amiidb_api_slot_set_notes(uint8_t slot, const char *notes);
 
 #endif // FW_AMIIDB_API_SLOT_H

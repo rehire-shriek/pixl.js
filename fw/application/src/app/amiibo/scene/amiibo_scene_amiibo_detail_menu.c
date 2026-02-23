@@ -22,6 +22,7 @@ enum amiibo_detail_menu_t {
     AMIIBO_DETAIL_MENU_AUTO_RAND_UID,
     AMIIBO_DETAIL_MENU_READ_ONLY,
     AMIIBO_DETAIL_MENU_SET_CUSTOM_UID,
+    AMIIBO_DETAIL_MENU_SET_NAME,
     AMIIBO_DETAIL_MENU_REMOVE_AMIIBO,
     AMIIBO_DETAIL_MENU_BACK_AMIIBO_DETAIL,
     AMIIBO_DETAIL_MENU_BACK_FILE_BROWSER,
@@ -58,6 +59,48 @@ static ret_code_t amiibo_scene_amiibo_detail_set_readonly(app_amiibo_t *app, boo
     } else {
         return -1;
     }
+}
+
+static ret_code_t amiibo_scene_amiibo_detail_set_notes(app_amiibo_t *app, const char *notes) {
+    char path[VFS_MAX_PATH_LEN];
+    vfs_meta_t meta;
+    vfs_obj_t obj;
+    uint8_t meta_buf[VFS_MAX_META_LEN];
+
+    cwalk_append_segment(path, string_get_cstr(app->current_folder), string_get_cstr(app->current_file));
+
+    vfs_driver_t *p_vfs_driver = vfs_get_driver(VFS_DRIVE_EXT);
+    int32_t res = p_vfs_driver->stat_file(path, &obj);
+    if (res < 0) {
+        return -1;
+    }
+
+    memset(&meta, 0, sizeof(vfs_meta_t));
+    vfs_meta_decode(obj.meta, sizeof(obj.meta), &meta);
+
+    meta.has_notes = true;
+    strncpy(meta.notes, notes, sizeof(meta.notes) - 1);
+    meta.notes[sizeof(meta.notes) - 1] = '\0';
+
+    vfs_meta_encode(meta_buf, sizeof(meta_buf), &meta);
+    if (p_vfs_driver->update_file_meta(path, meta_buf, sizeof(meta_buf)) == VFS_OK) {
+        return NRF_SUCCESS;
+    } else {
+        return -1;
+    }
+}
+
+static void amiibo_scene_amiibo_detail_menu_text_input_set_name_event_cb(mui_text_input_event_t event,
+                                                                          mui_text_input_t *p_text_input) {
+    app_amiibo_t *app = p_text_input->user_data;
+    if (event == MUI_TEXT_INPUT_EVENT_CONFIRMED) {
+        const char *input_text = mui_text_input_get_input_text(p_text_input);
+        strncpy((char *)app->ntag.notes, input_text, sizeof(app->ntag.notes) - 1);
+        app->ntag.notes[sizeof(app->ntag.notes) - 1] = '\0';
+        amiibo_scene_amiibo_detail_set_notes(app, input_text);
+        ntag_emu_set_tag(&app->ntag);
+    }
+    mui_scene_dispatcher_previous_scene(app->p_scene_dispatcher);
 }
 
 static void amiibo_scene_amiibo_detail_menu_msg_box_no_key_cb(mui_msg_box_event_t event, mui_msg_box_t *p_msg_box) {
@@ -253,6 +296,13 @@ static void amiibo_scene_amiibo_detail_menu_on_selected(mui_list_view_event_t ev
         }
     } break;
 
+    case AMIIBO_DETAIL_MENU_SET_NAME: {
+        mui_text_input_set_header(app->p_text_input, getLangString(_L_INPUT_NAME));
+        mui_text_input_set_input_text(app->p_text_input, (const char *)app->ntag.notes);
+        mui_text_input_set_event_cb(app->p_text_input, amiibo_scene_amiibo_detail_menu_text_input_set_name_event_cb);
+        mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, AMIIBO_VIEW_ID_INPUT);
+    } break;
+
     case AMIIBO_DETAIL_MENU_REMOVE_AMIIBO: {
         mui_msg_box_set_header(app->p_msg_box, _T(DELETE_TAG));
         sprintf(msg, _T(DELETE_TAG_CONFIRM), string_get_cstr(app->current_file));
@@ -284,6 +334,9 @@ void amiibo_scene_amiibo_detail_menu_on_enter(void *user_data) {
 
     mui_list_view_add_item(app->p_list_view, 0xe1c8, getLangString(_L_SET_CUSTOM_ID),
                            (void *)AMIIBO_DETAIL_MENU_SET_CUSTOM_UID);
+
+    mui_list_view_add_item(app->p_list_view, 0xe1c8, getLangString(_L_SET_NAME),
+                           (void *)AMIIBO_DETAIL_MENU_SET_NAME);
 
     mui_list_view_add_item_ext(app->p_list_view, 0xe007, getLangString(_L_READ_ONLY),
                                app->ntag.read_only ? getLangString(_L_ON_F) : getLangString(_L_OFF_F),

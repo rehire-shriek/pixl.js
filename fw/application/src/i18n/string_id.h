@@ -195,6 +195,8 @@ typedef enum {
     _L_APP_GAME_TINY_LANDER,
     _L_APP_GAME_TINY_TRIS,
     _L_AUTO_UID_RANDOMIZE,
+    _L_SET_NAME,
+    _L_INPUT_NAME,
     _L_COUNT,
 } L_StringID;
 #endif

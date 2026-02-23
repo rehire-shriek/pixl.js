@@ -24,6 +24,7 @@ static enum amiidb_detail_menu_t {
     AMIIDB_DETAIL_MENU_AUTO_RAND_UID,
     AMIIDB_DETAIL_MENU_READ_ONLY,
     AMIIDB_DETAIL_MENU_SHOW_QRCODE,
+    AMIIDB_DETAIL_MENU_SET_NAME,
     AMIIDB_DETAIL_MENU_FAVORITE,
     AMIIDB_DETAIL_MENU_SAVE_AS,
     AMIIDB_DETAIL_MENU_BACK_AMIIBO_DETAIL,
@@ -46,6 +47,19 @@ static void amiidb_scene_amiibo_detail_no_key_msg(app_amiidb_t *app) {
     mui_msg_box_set_event_cb(app->p_msg_box, amiidb_scene_amiibo_detail_menu_msg_box_no_key_cb);
 
     mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, AMIIDB_VIEW_ID_MSG_BOX);
+}
+
+static void amiidb_scene_amiibo_detail_menu_text_input_set_name_event_cb(mui_text_input_event_t event,
+                                                                         mui_text_input_t *p_text_input) {
+    app_amiidb_t *app = p_text_input->user_data;
+    if (event == MUI_TEXT_INPUT_EVENT_CONFIRMED) {
+        const char *input_text = mui_text_input_get_input_text(p_text_input);
+        strncpy((char *)app->ntag.notes, input_text, sizeof(app->ntag.notes) - 1);
+        app->ntag.notes[sizeof(app->ntag.notes) - 1] = '\0';
+        amiidb_api_slot_set_notes(app->cur_slot_index, input_text);
+        ntag_emu_set_tag(&app->ntag);
+    }
+    mui_scene_dispatcher_previous_scene(app->p_scene_dispatcher);
 }
 
 static void amiidb_scene_amiibo_detail_menu_on_selected(mui_list_view_event_t event, mui_list_view_t *p_list_view,
@@ -128,6 +142,13 @@ static void amiidb_scene_amiibo_detail_menu_on_selected(mui_list_view_event_t ev
         mui_scene_dispatcher_previous_scene(app->p_scene_dispatcher);
     } break;
 
+    case AMIIDB_DETAIL_MENU_SET_NAME: {
+        mui_text_input_set_header(app->p_text_input, getLangString(_L_INPUT_NAME));
+        mui_text_input_set_input_text(app->p_text_input, (const char *)app->ntag.notes);
+        mui_text_input_set_event_cb(app->p_text_input, amiidb_scene_amiibo_detail_menu_text_input_set_name_event_cb);
+        mui_view_dispatcher_switch_to_view(app->p_view_dispatcher, AMIIDB_VIEW_ID_INPUT);
+    } break;
+
     case AMIIDB_DETAIL_MENU_FAVORITE: {
         mui_scene_dispatcher_next_scene(app->p_scene_dispatcher, AMIIDB_SCENE_FAV_SELECT);
     } break;
@@ -160,6 +181,8 @@ void amiidb_scene_amiibo_detail_menu_on_enter(void *user_data) {
                                (void *)AMIIDB_DETAIL_MENU_SHOW_QRCODE);
 
     if (app->prev_scene_id == AMIIDB_SCENE_DATA_LIST){
+        mui_list_view_add_item(app->p_list_view, 0xe1c8, getLangString(_L_SET_NAME),
+                               (void *)AMIIDB_DETAIL_MENU_SET_NAME);
         mui_list_view_add_item_ext(app->p_list_view, 0xe007, getLangString(_L_READ_ONLY),
                                app->ntag.read_only ? getLangString(_L_ON_F) : getLangString(_L_OFF_F),
                                (void *)AMIIDB_DETAIL_MENU_READ_ONLY);

@@ -57,7 +57,12 @@ int32_t amiidb_api_slot_write(uint8_t slot, ntag_t *p_ntag) {
     meta.amiibo_head = to_big_endian_int32(&p_ntag->data[84]);
     meta.amiibo_tail = to_big_endian_int32(&p_ntag->data[88]);
 
-    // TODO write only flag???
+    if (p_ntag->notes[0] != '\0') {
+        meta.has_notes = true;
+        strncpy(meta.notes, (const char *)p_ntag->notes, sizeof(meta.notes) - 1);
+        meta.notes[sizeof(meta.notes) - 1] = '\0';
+    }
+
     meta.has_flags = true;
     if (p_ntag->read_only) {
         meta.flags |= VFS_OBJ_FLAG_READONLY;
@@ -156,6 +161,34 @@ int32_t amiidb_api_slot_list(amiibo_slot_info_cb_t cb, void *ctx) {
     }
 
     return 0;
+}
+
+int32_t amiidb_api_slot_set_notes(uint8_t slot, const char *notes) {
+    char path[VFS_MAX_PATH_LEN];
+    vfs_meta_t meta;
+    vfs_obj_t obj;
+    uint8_t meta_buf[VFS_MAX_META_LEN];
+
+    sprintf(path, "/amiibo/data/%02d.bin", slot);
+    vfs_driver_t *p_vfs_driver = vfs_get_driver(VFS_DRIVE_EXT);
+    int32_t res = p_vfs_driver->stat_file(path, &obj);
+    if (res < 0) {
+        return -1;
+    }
+
+    memset(&meta, 0, sizeof(vfs_meta_t));
+    vfs_meta_decode(obj.meta, sizeof(obj.meta), &meta);
+
+    meta.has_notes = true;
+    strncpy(meta.notes, notes, sizeof(meta.notes) - 1);
+    meta.notes[sizeof(meta.notes) - 1] = '\0';
+
+    vfs_meta_encode(meta_buf, sizeof(meta_buf), &meta);
+    if (p_vfs_driver->update_file_meta(path, meta_buf, sizeof(meta_buf)) == VFS_OK) {
+        return NRF_SUCCESS;
+    } else {
+        return -1;
+    }
 }
 
 int32_t amiidb_api_slot_set_readonly(uint8_t slot, bool readonly) {
