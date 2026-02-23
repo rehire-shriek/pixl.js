@@ -302,7 +302,7 @@ int32_t vfs_lfs_close_file(vfs_file_t *fd) {
 }
 
 int32_t vfs_lfs_read_file(vfs_file_t *fd, void *buff, size_t buff_size) {
-    if (fd->handle < 0) {
+    if (fd->handle == NULL) {
         return VFS_ERR_FAIL;
     }
     NRF_LOG_INFO("read file %d with %d bytes", fd->handle, buff_size);
@@ -314,7 +314,7 @@ int32_t vfs_lfs_read_file(vfs_file_t *fd, void *buff, size_t buff_size) {
 }
 
 int32_t vfs_lfs_write_file(vfs_file_t *fd, void *buff, size_t buff_size) {
-    if (fd->handle < 0) {
+    if (fd->handle == NULL) {
         return VFS_ERR_FAIL;
     }
     NRF_LOG_INFO("write file %d with %d bytes", fd->handle, buff_size);
