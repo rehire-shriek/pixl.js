@@ -76,6 +76,10 @@ void ble_amiibolink_send_cmd_v2(uint16_t cmd) {
         &out_len
     );
     NRF_LOG_INFO("nrf_crypto_aes_encrypt:out_len=%d err=%d msg=%s", out_len, err, nrf_crypto_error_string_get(err));
+    if (err != NRF_SUCCESS) {
+        NRF_LOG_ERROR("amiibolink send_cmd_v2: encrypt failed, not sending");
+        return;
+    }
 
     ble_nus_tx_data(&link_data, sizeof(link_data_t));
 }
@@ -119,6 +123,10 @@ void ble_amiibolink_send_data_v2(uint8_t* data, size_t data_len) {
         &out_len
     );
     NRF_LOG_INFO("nrf_crypto_aes_encrypt:out_len=%d err=%d msg=%s", out_len, err, nrf_crypto_error_string_get(err));
+    if (err != NRF_SUCCESS) {
+        NRF_LOG_ERROR("amiibolink send_data_v2: encrypt failed, not sending");
+        return;
+    }
     link_data.data_len = out_len;
     link_data.de_data_len = data_len;
 
@@ -277,6 +285,10 @@ void ble_amiibolink_received_data_v2(const uint8_t *data, size_t length) {
 
     NRF_LOG_INFO("decrypted data len: de_data_len=%d, decrypted_len=%d", link_data->de_data_len, out_len);
     NRF_LOG_INFO("nrf_crypto_aes_decrypt: %d %s", err, nrf_crypto_error_string_get(err));
+    if (err != NRF_SUCCESS) {
+        NRF_LOG_ERROR("amiibolink received_data_v2: decrypt failed, dropping packet");
+        return;
+    }
 
     NRF_LOG_HEXDUMP_DEBUG(&buf, out_len);
     NEW_BUFFER_READ(buffer, (void *)&buf, out_len);
