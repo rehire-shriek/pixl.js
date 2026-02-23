@@ -44,15 +44,15 @@ void df_proto_handler_vfs_drive_list(df_event_t *evt) {
         buff_put_u8(&buff, drv_cnt); // drive count
 
         if (vfs_drive_enabled(VFS_DRIVE_INT)) {
-            vfs_driver_t *p_driver = vfs_get_driver(VFS_DRIVE_EXT);
+            vfs_driver_t *p_driver = vfs_get_driver(VFS_DRIVE_INT);
 
             if (p_driver->stat(&stat) == VFS_OK && !stat.avaliable) {
                 p_driver->mount();
             }
 
-            if (p_driver->stat(&stat) == VFS_OK && !stat.avaliable) {
-                buff_put_u8(&buff, stat.avaliable); // drive status code
-                buff_put_char(&buff, 'I');          // drive label
+            if (p_driver->stat(&stat) == VFS_OK) {
+                buff_put_u8(&buff, stat.avaliable ? 0 : 1); // drive status code
+                buff_put_char(&buff, 'I');                   // drive label
                 buff_put_string(&buff, "Internal Flash");
                 buff_put_u32(&buff, stat.total_bytes); // total space
                 buff_put_u32(&buff, stat.free_bytes);  // free space
