@@ -318,8 +318,15 @@ static void nfc_callback(void *p_context, hal_nfc_event_t event, const uint8_t *
         ntag_emu.pwd_authenticated = false;
         // Increment 24-bit NFC counter on each session (audit 4.2).
         // Real NTAG215 increments on first valid read after field-on.
+        // Write back to data buffer so it's included in file saves.
         if (ntag_emu.nfc_cnt < 0xFFFFFF) {
             ntag_emu.nfc_cnt++;
+        }
+        {
+            size_t cnt_off = _ntag_data_size(&ntag_emu.ntag);
+            ntag_emu.ntag.data[cnt_off]     = ntag_emu.nfc_cnt & 0xFF;
+            ntag_emu.ntag.data[cnt_off + 1] = (ntag_emu.nfc_cnt >> 8) & 0xFF;
+            ntag_emu.ntag.data[cnt_off + 2] = (ntag_emu.nfc_cnt >> 16) & 0xFF;
         }
         if (ntag_emu.dirty) {
             ntag_event_type_t type = NTAG_EVENT_TYPE_WRITTEN;
@@ -399,7 +406,11 @@ void ntag_emu_set_tag(const ntag_t *ntag) {
     ntag_emu.sector = 0;
     ntag_emu.is_selecting_sector = 0;
     ntag_emu.pwd_authenticated = false;
-    ntag_emu.nfc_cnt = 0;
+    // Load persisted NFC counter from bytes after tag data (audit 4.2)
+    size_t cnt_off = _ntag_data_size(&ntag_emu.ntag);
+    ntag_emu.nfc_cnt = ntag_emu.ntag.data[cnt_off]
+                     | (ntag_emu.ntag.data[cnt_off + 1] << 8)
+                     | (ntag_emu.ntag.data[cnt_off + 2] << 16);
     ntag_emu.busy = false;
     NVIC_EnableIRQ(NFCT_IRQn);
 

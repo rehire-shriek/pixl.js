@@ -139,7 +139,7 @@ ret_code_t amiibo_helper_sign_new_ntag(ntag_t *old_ntag, ntag_t *new_ntag) {
 
     // encrypt
     amiibo_helper_get_uuid(new_ntag, new_uuid);
-    amiibo_helper_replace_uuid(modified, new_uuid, tag_v3);
+    // Note: set_defaults calls replace_uuid and replace_password internally
     amiibo_helper_set_defaults(modified, new_uuid, tag_v3);
 
     // Restore original lock/CC bytes after set_defaults overwrote them
@@ -414,6 +414,11 @@ bool amiibo_helper_validate_v3(const ntag_t *ntag) {
                         expected_crc, actual_crc);
         return false;
     }
+
+    // Note: extended counter bytes (SRAM session counters within the SRAM
+    // data area) are not validated here. Their offsets are game-specific and
+    // the SRAM CRC check above covers their integrity indirectly. Add
+    // explicit counter range checks if a concrete offset mapping is known.
 
     return true;
 }

@@ -58,7 +58,7 @@ static int32_t ntag_read(vfs_driver_t *p_vfs_driver, const char *path, ntag_t *n
         return NRF_ERR_READ_ERROR;
     }
 
-    if (obj.size != 540 && obj.size != 532 && obj.size != 572 && obj.size != 2048) {
+    if (!is_valid_amiibo_ntag_by_size(obj.size)) {
         return NRF_ERR_NOT_AMIIBO;
     }
 
@@ -82,8 +82,11 @@ static int32_t ntag_read(vfs_driver_t *p_vfs_driver, const char *path, ntag_t *n
     ntag_type_t tag_type = _ntag_type(obj.size);
     ntag->type = tag_type;
 
-    res = p_vfs_driver->read_file_data(path, ntag->data, _ntag_data_size(ntag));
-    if (res != 540 && res != 532 && res != 2048) {
+    // Read up to store_size to include persisted NFC counter if present.
+    // Files without counter (legacy 540/532/2048) still load fine — counter
+    // bytes default to 0 from the memset above. (audit 4.2)
+    res = p_vfs_driver->read_file_data(path, ntag->data, _ntag_store_size(ntag));
+    if (res < 532) {
         return NRF_ERR_READ_ERROR;
     }
     return NRF_SUCCESS;
@@ -117,8 +120,8 @@ static void ntag_update(app_amiibo_t *app, ntag_t *p_ntag) {
     char path[VFS_MAX_PATH_LEN];
     cwalk_append_segment(path, string_get_cstr(app->current_folder), string_get_cstr(app->current_file));
 
-    // save to fs
-    int32_t res = p_driver->write_file_data(path, p_ntag->data, _ntag_data_size(p_ntag));
+    // save to fs (store_size includes 3-byte NFC counter after tag data)
+    int32_t res = p_driver->write_file_data(path, p_ntag->data, _ntag_store_size(p_ntag));
     if (res > 0) {
         uint32_t head = to_big_endian_int32(&p_ntag->data[84]);
         uint32_t tail = to_big_endian_int32(&p_ntag->data[88]);

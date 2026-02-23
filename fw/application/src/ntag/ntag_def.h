@@ -16,6 +16,7 @@
 #define NTAG_I2C_2K_DATA_SIZE 2048
 #define NTAG_TAGMO_DATA_SIZE 532
 #define NTAG_THENAYA_DATA_SIZE 572
+#define NTAG_NFC_CNT_SIZE 3  // 24-bit NFC counter appended after tag data (audit 4.2)
 
 typedef enum { NTAG_215, NTAG_I2C_PLUS_2K } ntag_type_t;
 
@@ -37,12 +38,21 @@ static inline size_t _ntag_data_size(ntag_t* tag) {
     }
 }
 
+// Size including persisted NFC counter (3 bytes after tag data). Use for
+// file I/O to preserve the counter across saves. (audit 4.2)
+static inline size_t _ntag_store_size(ntag_t* tag) {
+    return _ntag_data_size(tag) + NTAG_NFC_CNT_SIZE;
+}
+
 static inline bool is_valid_amiibo_ntag_by_size(size_t size) {
-    return size == NTAG_DATA_SIZE || size == NTAG_I2C_2K_DATA_SIZE || size == NTAG_TAGMO_DATA_SIZE || size == NTAG_THENAYA_DATA_SIZE;
+    return size == NTAG_DATA_SIZE || size == (NTAG_DATA_SIZE + NTAG_NFC_CNT_SIZE)
+        || size == NTAG_I2C_2K_DATA_SIZE || size == (NTAG_I2C_2K_DATA_SIZE + NTAG_NFC_CNT_SIZE)
+        || size == NTAG_TAGMO_DATA_SIZE || size == NTAG_THENAYA_DATA_SIZE;
 }
 
 static inline ntag_type_t _ntag_type(size_t size) {
-    if (size == NTAG_DATA_SIZE || size == NTAG_TAGMO_DATA_SIZE || size == NTAG_THENAYA_DATA_SIZE) {
+    if (size == NTAG_DATA_SIZE || size == (NTAG_DATA_SIZE + NTAG_NFC_CNT_SIZE)
+        || size == NTAG_TAGMO_DATA_SIZE || size == NTAG_THENAYA_DATA_SIZE) {
         return NTAG_215;
     } else {
         return NTAG_I2C_PLUS_2K;
