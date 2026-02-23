@@ -91,6 +91,10 @@ void ble_amiibolink_send_data_v2(uint8_t* data, size_t data_len) {
 
     uint8_t in_buffer[32];
     memset(in_buffer, 0, sizeof(in_buffer));
+    if (data_len > sizeof(in_buffer)) {
+        NRF_LOG_WARNING("amiibolink send_data_v2: data_len %d exceeds buffer", data_len);
+        return;
+    }
     memcpy(in_buffer, data, data_len);
     size_t in_buffer_size = sizeof(in_buffer);
 
@@ -142,6 +146,10 @@ void ble_amiibolink_send_data(uint8_t *data, uint16_t data_len) {
 void ble_amiibolink_write_ntag(buffer_t *buffer) {
     buff_get_u8(buffer); // 00
     uint8_t size = buff_get_u8(buffer);
+    if (m_data_pos + size > sizeof(m_ntag.data)) {
+        NRF_LOG_WARNING("amiibolink write overflow: pos=%d size=%d", m_data_pos, size);
+        return;
+    }
     void *data_ptr = buff_get_data_ptr_pos(buffer);
     memcpy(m_ntag.data + m_data_pos, data_ptr, size);
     m_data_pos += size;
@@ -270,8 +278,8 @@ void ble_amiibolink_received_data_v2(const uint8_t *data, size_t length) {
     NRF_LOG_INFO("decrypted data len: de_data_len=%d, decrypted_len=%d", link_data->de_data_len, out_len);
     NRF_LOG_INFO("nrf_crypto_aes_decrypt: %d %s", err, nrf_crypto_error_string_get(err));
 
-    NRF_LOG_HEXDUMP_DEBUG(&buf, data_len);
-    NEW_BUFFER_READ(buffer, (void *)&buf, data_len);
+    NRF_LOG_HEXDUMP_DEBUG(&buf, out_len);
+    NEW_BUFFER_READ(buffer, (void *)&buf, out_len);
     ble_amiibolink_process_cmd(&buffer);
 }
 
@@ -310,6 +318,12 @@ void ble_amiloop_received_data(const uint8_t *m_data, size_t length) {
     switch (flag)
     {
     case 0x87: { // WRITE_ALL
+        if (len < 3) {
+            NRF_LOG_WARNING("amiloop WRITE_ALL: len %d too short", len);
+            buff_put_u8(&output, 0x01);
+            amiloop_send_data(&output);
+            return;
+        }
         uint8_t is_end = buff_get_u8(&buffer);
         NRF_LOG_INFO("amiloop is_end: %02x", is_end);
         uint8_t idx = buff_get_u8(&buffer);
@@ -330,6 +344,12 @@ void ble_amiloop_received_data(const uint8_t *m_data, size_t length) {
         } else {
             index = 0;
             m_data_pos = 0;
+        }
+        if (m_data_pos + (len - 3) > sizeof(m_ntag.data)) {
+            NRF_LOG_WARNING("amiloop write overflow: pos=%d size=%d", m_data_pos, len - 3);
+            buff_put_u8(&output, 0x01);
+            amiloop_send_data(&output);
+            return;
         }
         memcpy(m_ntag.data + m_data_pos, data, len - 3);
         m_data_pos += len - 3;
