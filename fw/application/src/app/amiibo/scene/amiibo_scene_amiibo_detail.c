@@ -105,6 +105,13 @@ static void ntag_update(app_amiibo_t *app, ntag_t *p_ntag) {
     amiibo_detail_view_t *p_amiibo_detail_view = app->p_amiibo_detail_view;
     memcpy(p_amiibo_detail_view->ntag, p_ntag, sizeof(ntag_t));
 
+    // Re-validate v3 structure after NFC writes (audit 4.3)
+    if (p_ntag->type == NTAG_I2C_PLUS_2K) {
+        if (!amiibo_helper_validate_v3(p_ntag)) {
+            NRF_LOG_WARNING("v3 validation failed after NFC write");
+        }
+    }
+
     vfs_driver_t *p_driver = vfs_get_driver(app->current_drive);
 
     char path[VFS_MAX_PATH_LEN];
@@ -168,6 +175,14 @@ static bool amiibo_scene_amiibo_detail_reload_ntag(app_amiibo_t *app, const char
         string_set_str(app->current_file, "");
         return false;
     }
+    // Validate v3 structure on load (audit 4.3). Log warning but don't
+    // block — the tag may still emulate correctly with minor issues.
+    if (app->ntag.type == NTAG_I2C_PLUS_2K) {
+        if (!amiibo_helper_validate_v3(&app->ntag)) {
+            NRF_LOG_WARNING("v3 amiibo loaded with validation warnings: %s", file_name);
+        }
+    }
+
     string_set_str(app->current_file, file_name);
     amiibo_detail_view_set_file_name(app->p_amiibo_detail_view, file_name);
     amiibo_detail_view_set_ntag(app->p_amiibo_detail_view, &app->ntag);

@@ -16,6 +16,7 @@ ret_code_t amiibo_helper_rand_amiibo_uuid(ntag_t* ntag);
 ret_code_t amiibo_helper_generate_amiibo(uint32_t head, uint32_t tail, ntag_t *ntag);
 
 bool is_valid_amiibo_ntag(const ntag_t* ntag);
+bool amiibo_helper_validate_v3(const ntag_t* ntag);
 
 uint32_t to_big_endian_int32(const uint8_t* data);
 
