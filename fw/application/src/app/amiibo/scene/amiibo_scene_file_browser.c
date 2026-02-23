@@ -89,9 +89,18 @@ static void amiibo_scene_file_browser_on_selected(mui_list_view_event_t event, m
                     string_cat_str(app->current_folder, "/");
                 }
                 amiibo_scene_file_browser_reload_folders(app);
+                // restore saved scroll position (audit 2.1)
+                if (app->folder_depth > 0) {
+                    uint16_t saved = app->folder_focus_stack[--app->folder_depth];
+                    mui_list_view_set_focus(app->p_list_view, saved);
+                }
             }
         } else {
             if (p_item->icon == ICON_FOLDER) {
+                // save scroll position before descending (audit 2.1)
+                if (app->folder_depth < 16) {
+                    app->folder_focus_stack[app->folder_depth++] = mui_list_view_get_focus(app->p_list_view);
+                }
                 if (!string_end_with_str_p(app->current_folder, "/")) {
                     string_cat_str(app->current_folder, "/");
                 }

@@ -30,6 +30,10 @@ typedef struct {
     string_t current_file;
     uint32_t current_focus_index;
 
+    /** folder navigation position stack (audit 2.1) */
+    uint16_t folder_focus_stack[16];
+    uint8_t folder_depth;
+
     /**amiibo detail view*/
     string_array_t amiibo_files;
     bool reload_amiibo_files;
