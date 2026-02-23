@@ -97,21 +97,25 @@ static void settings_scene_main_list_view_on_selected(mui_list_view_event_t even
 
     case SETTINGS_MAIN_MENU_LI_MODE:
         p_settings->bat_mode = !p_settings->bat_mode;
+        settings_save();
         settings_scene_main_reload(app);
         break;
 
     case SETTINGS_MAIN_MENU_SHOW_MEM_USAGE:
         p_settings->show_mem_usage = !p_settings->show_mem_usage;
+        settings_save();
         settings_scene_main_reload(app);
         break;
 
     case SETTINGS_MAIN_MENU_ENABLE_HIBERNATE:
         p_settings->hibernate_enabled = !p_settings->hibernate_enabled;
+        settings_save();
         settings_scene_main_reload(app);
         break;
 
     case SETTINGS_MAIN_MENU_ANIM_ENABLED:
         p_settings->anim_enabled = !p_settings->anim_enabled;
+        settings_save();
         settings_scene_main_reload(app);
         break;
 
