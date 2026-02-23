@@ -39,6 +39,7 @@
         if((__e) == 0) {                                    \
             NRF_LOG_ERROR("mui_assert failed: %s:%d",       \
                           __FILE__, __LINE__);              \
+            __BKPT(0);                                      \
         }                                                   \
     } while(0)
 #else

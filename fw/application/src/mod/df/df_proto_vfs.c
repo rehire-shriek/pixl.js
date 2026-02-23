@@ -200,7 +200,6 @@ void df_proto_handler_vfs_dir_read(df_event_t *evt) {
 
         int32_t err = chunk_state.driver->open_dir(get_file_path(path), &chunk_state.dir);
         if (err) {
-            // TODO mapping error
             OUT_FRAME_NO_DATA(out, evt->df->cmd, DF_STATUS_ERR);
             df_core_send_frame(&out);
             return;
