@@ -338,6 +338,10 @@ void ntag_emu_set_update_cb(ntag_update_cb_t cb, void *context) {
 ntag_t *ntag_emu_get_current_tag() { return &(ntag_emu.ntag); }
 
 static void update_ntag_handler(void *p_event_data, uint16_t event_size) {
+    // Set busy before calling ntag_emu_set_tag so the NFC ISR (which checks
+    // ntag_emu.busy) will NACK reads during the brief window before
+    // ntag_emu_set_tag disables NFCT_IRQn. Safe because ntag_emu.busy is
+    // declared volatile — scheduler writes are visible to the ISR immediately.
     ntag_emu.busy = true;
 
     ntag_event_type_t type = *((ntag_event_type_t *)p_event_data);

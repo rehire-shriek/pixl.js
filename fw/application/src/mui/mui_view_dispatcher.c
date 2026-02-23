@@ -38,6 +38,10 @@ mui_view_dispatcher_t *mui_view_dispatcher_create() {
     }
     mui_view_dict_init(p_dsp->views);
     p_dsp->p_view_port = mui_view_port_create();
+    if (p_dsp->p_view_port == NULL) {
+        mui_mem_free(p_dsp);
+        return NULL;
+    }
     p_dsp->p_view_port->draw_cb = mui_view_dispatcher_on_draw;
     p_dsp->p_view_port->input_cb = mui_view_dispatcher_on_input;
     p_dsp->p_view_port->user_data = p_dsp;
