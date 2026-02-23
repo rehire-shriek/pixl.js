@@ -150,7 +150,12 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
             hal_send_ack_nack(0x0);
             return;
         }
-        // write-protect pages >= AUTH0 unless authenticated (audit 2.2)
+        // Write-protect pages >= AUTH0 unless authenticated (audit 2.2).
+        // NTAG215 only — NTAG I2C Plus 2K has access control at different offsets
+        // (AUTH0 in session registers, not config pages) and is out of scope for
+        // this fork which targets amiibo use cases. To add I2C Plus support: read
+        // AUTH0 from the I2C Plus session register area and apply equivalent gating.
+        // (audit 3.9 — documented exclusion)
         if (ntag_emu.ntag.type == NTAG_215) {
             uint8_t auth0 = plain[131 * 4 + 3];
             int full_block_check = ((int)ntag_emu.sector * 256) + block_num;
