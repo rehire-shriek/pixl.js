@@ -130,10 +130,21 @@ ret_code_t amiibo_helper_sign_new_ntag(ntag_t *old_ntag, ntag_t *new_ntag) {
         return NRF_ERROR_INVALID_DATA;
     }
 
+    // Save original static lock/CC bytes from internal format (bytes 1-7).
+    // set_defaults() overwrites these with hardcoded values, but during
+    // re-signing we must preserve the original dump's lock configuration.
+    // Byte 0 (BCC1) is recalculated for the new UUID. (audit 4.1)
+    uint8_t saved_lock_cc[7];
+    memcpy(saved_lock_cc, modified + 1, 7);
+
     // encrypt
     amiibo_helper_get_uuid(new_ntag, new_uuid);
     amiibo_helper_replace_uuid(modified, new_uuid, tag_v3);
     amiibo_helper_set_defaults(modified, new_uuid, tag_v3);
+
+    // Restore original lock/CC bytes after set_defaults overwrote them
+    memcpy(modified + 1, saved_lock_cc, 7);
+
     nfc3d_amiibo_pack(&amiibo_keys, modified, new_ntag->data, tag_v3);
 
     return NRF_SUCCESS;
@@ -353,6 +364,58 @@ bool is_valid_amiibo_ntag(const ntag_t *ntag) {
     }
 
     return false;
+}
+
+// Validate v3 amiibo (NTAG I2C Plus 2K) structural integrity (audit 4.3).
+// Checks tag type, manufacturer byte, signing block presence, SRAM mirror
+// config, and SRAM CRC. Returns true if all checks pass.
+bool amiibo_helper_validate_v3(const ntag_t *ntag) {
+    if (ntag->type != NTAG_I2C_PLUS_2K) {
+        NRF_LOG_WARNING("v3 validate: wrong tag type");
+        return false;
+    }
+
+    // Manufacturer byte (NXP = 0x04)
+    if (ntag->data[0] != 0x04) {
+        NRF_LOG_WARNING("v3 validate: bad manufacturer byte 0x%02x", ntag->data[0]);
+        return false;
+    }
+
+    // Signing block at 0xC0-0xDF (32 bytes) must not be all zeros.
+    // In v3 format, the signing block shifts from 0x80 to 0xC0 to make
+    // room for the 64-byte new_nonce region at 0x80.
+    bool signing_nonzero = false;
+    for (int i = 0; i < 32; i++) {
+        if (ntag->data[0xC0 + i] != 0) {
+            signing_nonzero = true;
+            break;
+        }
+    }
+    if (!signing_nonzero) {
+        NRF_LOG_WARNING("v3 validate: signing block is all zeros");
+        return false;
+    }
+
+    // SRAM mirror config at page EC (offset 0x3B0).
+    // Byte 0 bit 0 = SRAM_I2C_MirrorEnable, bit 6 = FD_OFF/ON config.
+    // For amiibo v3: expect bit 0 set (SRAM enabled) and bits 6-7 = 01.
+    uint8_t nc_reg = ntag->data[0x3B0];
+    if (!(nc_reg & 0x01)) {
+        NRF_LOG_WARNING("v3 validate: SRAM mirror not enabled (NC_REG=0x%02x)", nc_reg);
+        return false;
+    }
+
+    // SRAM data CRC16-MCRF4XX at offset 0x3FE-0x3FF (big-endian).
+    // Computed over the first 0x3E bytes of SRAM data at 0x3C0.
+    uint16_t expected_crc = ((uint16_t)ntag->data[0x3FE] << 8) | ntag->data[0x3FF];
+    uint16_t actual_crc = crc16_mcrf4xx(ntag->data + 0x3C0, 0x3E);
+    if (actual_crc != expected_crc) {
+        NRF_LOG_WARNING("v3 validate: SRAM CRC mismatch (expected 0x%04x, got 0x%04x)",
+                        expected_crc, actual_crc);
+        return false;
+    }
+
+    return true;
 }
 
 uint16_t crc16_mcrf4xx(const uint8_t* data, size_t length) {
