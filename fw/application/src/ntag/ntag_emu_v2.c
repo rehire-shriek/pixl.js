@@ -198,10 +198,18 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
         }
         break;
     }
-    case NFC_CMD_PWD_AUTH:
+    case NFC_CMD_PWD_AUTH: {
         NRF_LOG_INFO("NFC Password: %x %x %x %x", p_data[1], p_data[2], p_data[3], p_data[4]);
-        hal_nfc_send(NTAG215_PwdOK, 2);
+        // PWD stored at page 133 (byte offset 532), PACK at page 134 (byte offset 536)
+        uint8_t *stored_pwd = &plain[133 * 4];
+        if (memcmp(&p_data[1], stored_pwd, 4) == 0) {
+            uint8_t pack[2] = { plain[134 * 4], plain[134 * 4 + 1] };
+            hal_nfc_send(pack, 2);
+        } else {
+            hal_send_ack_nack(0x0);
+        }
         break;
+    }
     case N2_CMD_GET_INFO:
         N2E_INFO[0] = 0;
         hal_nfc_send(N2E_INFO, 4);
