@@ -33,9 +33,19 @@
         }                                        \
     } while(0)
 
+#ifndef NDEBUG
+#define mui_assert(__e)                                    \
+    do {                                                    \
+        if((__e) == 0) {                                    \
+            NRF_LOG_ERROR("mui_assert failed: %s:%d",       \
+                          __FILE__, __LINE__);              \
+        }                                                   \
+    } while(0)
+#else
 #define mui_assert(__e) \
     do {                 \
         ((void)(__e));   \
     } while(0)
+#endif
 
 #endif
