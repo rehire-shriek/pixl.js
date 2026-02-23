@@ -38,6 +38,7 @@ typedef struct {
     bool is_selecting_sector;
     ntag_update_cb_t update_cb;
     void *cb_context;
+    bool pwd_authenticated;
 } ntag_emu_t;
 
 ntag_emu_t ntag_emu = {0};
@@ -138,6 +139,16 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
             hal_send_ack_nack(0x0);
             return;
         }
+        // write-protect pages >= AUTH0 unless authenticated (audit 2.2)
+        if (ntag_emu.ntag.type == NTAG_215) {
+            uint8_t auth0 = plain[131 * 4 + 3];
+            int full_block_check = ((int)ntag_emu.sector * 256) + block_num;
+            if (auth0 != 0xFF && full_block_check >= auth0 && !ntag_emu.pwd_authenticated) {
+                NRF_LOG_INFO("NFC Write denied: page %d requires auth (AUTH0=%d)", full_block_check, auth0);
+                hal_send_ack_nack(0x0);
+                return;
+            }
+        }
         if (data_length == 6) {
             int full_block_num = (((int) ntag_emu.sector) * 256) + block_num;
             if ((full_block_num + 1) * 4 > _ntag_data_size(&ntag_emu.ntag)) {
@@ -203,6 +214,7 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
         // PWD stored at page 133 (byte offset 532), PACK at page 134 (byte offset 536)
         uint8_t *stored_pwd = &plain[133 * 4];
         if (memcmp(&p_data[1], stored_pwd, 4) == 0) {
+            ntag_emu.pwd_authenticated = true;
             uint8_t pack[2] = { plain[134 * 4], plain[134 * 4 + 1] };
             hal_nfc_send(pack, 2);
         } else {
@@ -265,6 +277,7 @@ static void nfc_callback(void *p_context, hal_nfc_event_t event, const uint8_t *
         break;
     case HAL_NFC_EVENT_FIELD_OFF:
         bsp_board_led_off(BSP_BOARD_LED_0);
+        ntag_emu.pwd_authenticated = false;
         if (ntag_emu.dirty) {
             ntag_event_type_t type = NTAG_EVENT_TYPE_WRITTEN;
             app_sched_event_put(&type, sizeof(ntag_event_type_t), update_ntag_handler);
@@ -334,6 +347,7 @@ void ntag_emu_set_tag(const ntag_t *ntag) {
     ntag_emu.dirty = false;
     ntag_emu.sector = 0;
     ntag_emu.is_selecting_sector = 0;
+    ntag_emu.pwd_authenticated = false;
 
     ntag_emu_set_uuid_only(ntag);
 }
