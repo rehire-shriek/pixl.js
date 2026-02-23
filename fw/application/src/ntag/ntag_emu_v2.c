@@ -139,8 +139,12 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
             return;
         }
         if (data_length == 6) {
-            ntag_emu.dirty = true;
             int full_block_num = (((int) ntag_emu.sector) * 256) + block_num;
+            if ((full_block_num + 1) * 4 > _ntag_data_size(&ntag_emu.ntag)) {
+                hal_send_ack_nack(0x0);
+                break;
+            }
+            ntag_emu.dirty = true;
             if (ntag_emu.ntag.type == NTAG_215 && (full_block_num == 133 || full_block_num == 134)) {
                 // ignore
             } else if (full_block_num == 2) {
@@ -170,10 +174,16 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
         break;
     case N2_CMD_FAST_READ: // TODO
         NRF_LOG_INFO("N2E Fast Read slot %d:", p_data[3]);
-    case NFC_CMD_FAST_READ:
+    case NFC_CMD_FAST_READ: {
         int start_page = block_num + (ntag_emu.sector * 256);
         int end_page = p_data[2] + (ntag_emu.sector * 256);
         int page_count = end_page - start_page + 1;
+
+        if (start_page < 0 || end_page < start_page ||
+            (end_page + 1) * 4 > _ntag_data_size(&ntag_emu.ntag)) {
+            hal_send_ack_nack(0x0);
+            break;
+        }
 
         if (ntag_emu.ntag.type == NTAG_I2C_PLUS_2K && start_page == 0xed && end_page == 0xed) {
             static uint8_t ed_page[4] = {0};
@@ -187,6 +197,7 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
             hal_nfc_send(&plain[start_page*4], page_count*4);
         }
         break;
+    }
     case NFC_CMD_PWD_AUTH:
         NRF_LOG_INFO("NFC Password: %x %x %x %x", p_data[1], p_data[2], p_data[3], p_data[4]);
         hal_nfc_send(NTAG215_PwdOK, 2);
@@ -202,15 +213,20 @@ static void nfc_received_process(const uint8_t *p_data, size_t data_length, uint
         // uint8_t banknum = block_num;
         hal_nfc_send(N2E_SELECT_BANK, 1);
         break;
-    case N2_CMD_FAST_WRITE:
+    case N2_CMD_FAST_WRITE: {
         NRF_LOG_INFO("N2E Fast Read slot %d:", p_data[2]);
-        ntag_emu.dirty = true;
         uint8_t datasize = p_data[3];
+        if (block_num * 4 + datasize > _ntag_data_size(&ntag_emu.ntag)) {
+            hal_send_ack_nack(0x0);
+            break;
+        }
+        ntag_emu.dirty = true;
         for (int i = 0; i < datasize; i++) {
             plain[block_num * 4 + i] = p_data[i + 4];
         }
         hal_send_ack_nack(0xA);
         break;
+    }
     case NFC_CMD_SECTOR_SELECT:
         NRF_LOG_INFO("NFC Sector Select start");
         hal_send_ack_nack(0xA);
