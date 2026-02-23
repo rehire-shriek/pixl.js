@@ -68,7 +68,11 @@ static void validate_settings() {
     BOOL_VALIDATE(m_settings_data.auto_gen_amiibo, 0);
     BOOL_VALIDATE(m_settings_data.auto_gen_amiibolink, 0);
     BOOL_VALIDATE(m_settings_data.backlight, 0);
+#ifdef LCD_SCREEN
+    INT8_VALIDATE(m_settings_data.lcd_backlight, 20, 100, 20);
+#else
     INT8_VALIDATE(m_settings_data.lcd_backlight, 0, 100, 0);
+#endif
     INT8_VALIDATE(m_settings_data.oled_contrast, 0, 100, 80);
     BOOL_VALIDATE(m_settings_data.anim_enabled, 0);
     BOOL_VALIDATE(m_settings_data.qrcode_enabled, 0);
