@@ -54,8 +54,8 @@ int32_t amiidb_api_slot_write(uint8_t slot, ntag_t *p_ntag) {
 
     memset(&meta, 0, sizeof(meta));
     meta.has_amiibo_id = true;
-    meta.amiibo_head = to_little_endian_int32(&p_ntag->data[84]);
-    meta.amiibo_tail = to_little_endian_int32(&p_ntag->data[88]);
+    meta.amiibo_head = to_big_endian_int32(&p_ntag->data[84]);
+    meta.amiibo_tail = to_big_endian_int32(&p_ntag->data[88]);
 
     // TODO write only flag???
     meta.has_flags = true;

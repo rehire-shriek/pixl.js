@@ -113,8 +113,8 @@ static void ntag_update(app_amiibo_t *app, ntag_t *p_ntag) {
     // save to fs
     int32_t res = p_driver->write_file_data(path, p_ntag->data, _ntag_data_size(p_ntag));
     if (res > 0) {
-        uint32_t head = to_little_endian_int32(&p_ntag->data[84]);
-        uint32_t tail = to_little_endian_int32(&p_ntag->data[88]);
+        uint32_t head = to_big_endian_int32(&p_ntag->data[84]);
+        uint32_t tail = to_big_endian_int32(&p_ntag->data[88]);
 
         const db_amiibo_t *amd = get_amiibo_by_id(head, tail);
 

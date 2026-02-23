@@ -38,8 +38,8 @@ static void amiibo_view_on_draw(mui_view_t *p_view, mui_canvas_t *p_canvas) {
 
     y += 11;
 
-    uint32_t head = to_little_endian_int32(&ntag->data[84]);
-    uint32_t tail = to_little_endian_int32(&ntag->data[88]);
+    uint32_t head = to_big_endian_int32(&ntag->data[84]);
+    uint32_t tail = to_big_endian_int32(&ntag->data[88]);
 
     const db_amiibo_t *amd = get_amiibo_by_id(head, tail);
     if (amd != NULL) {

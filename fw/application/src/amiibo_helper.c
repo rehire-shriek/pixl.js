@@ -324,7 +324,7 @@ void amiibo_helper_try_load_amiibo_keys_from_vfs() {
     }
 }
 
-uint32_t to_little_endian_int32(const uint8_t *data) {
+uint32_t to_big_endian_int32(const uint8_t *data) {
     uint32_t val = 0;
     val += data[0];
     val <<= 8;
@@ -337,8 +337,8 @@ uint32_t to_little_endian_int32(const uint8_t *data) {
 }
 
 bool is_valid_amiibo_ntag(const ntag_t *ntag) {
-    uint32_t head = to_little_endian_int32(&ntag->data[84]);
-    uint32_t tail = to_little_endian_int32(&ntag->data[88]);
+    uint32_t head = to_big_endian_int32(&ntag->data[84]);
+    uint32_t tail = to_big_endian_int32(&ntag->data[88]);
 
     if (ntag->data[0] != 0x4) {
         return false;

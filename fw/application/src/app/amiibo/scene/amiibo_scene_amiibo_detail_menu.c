@@ -180,8 +180,8 @@ static void amiibo_scene_amiibo_detail_menu_on_selected(mui_list_view_event_t ev
     case AMIIBO_DETAIL_MENU_RAND_UID: {
         ret_code_t err_code;
         ntag_t *ntag_current = &app->ntag;
-        uint32_t head = to_little_endian_int32(&ntag_current->data[84]);
-        uint32_t tail = to_little_endian_int32(&ntag_current->data[88]);
+        uint32_t head = to_big_endian_int32(&ntag_current->data[84]);
+        uint32_t tail = to_big_endian_int32(&ntag_current->data[88]);
 
         const db_amiibo_t *amd = get_amiibo_by_id(head, tail);
         if (amd == NULL) {
