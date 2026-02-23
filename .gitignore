@@ -50,3 +50,6 @@ dist
 fw/scripts/.venv
 
 fw/temp
+
+# Loom symlink (local, not committed)
+loom-shared
