@@ -343,11 +343,17 @@ void ntag_emu_uninit(ntag_t *ntag) {
 }
 
 void ntag_emu_set_tag(const ntag_t *ntag) {
+    // Disable NFC ISR during tag data copy to prevent the ISR from reading
+    // partially-updated ntag_emu.ntag.data mid-memcpy (audit 3.6)
+    NVIC_DisableIRQ(NFCT_IRQn);
+    ntag_emu.busy = true;
     memcpy(&(ntag_emu.ntag), ntag, sizeof(ntag_t));
     ntag_emu.dirty = false;
     ntag_emu.sector = 0;
     ntag_emu.is_selecting_sector = 0;
     ntag_emu.pwd_authenticated = false;
+    ntag_emu.busy = false;
+    NVIC_EnableIRQ(NFCT_IRQn);
 
     ntag_emu_set_uuid_only(ntag);
 }
