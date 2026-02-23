@@ -32,8 +32,8 @@ typedef enum {
 
 typedef struct {
     ntag_t ntag;
-    uint8_t dirty;
-    uint8_t busy;
+    volatile uint8_t dirty;
+    volatile uint8_t busy;
     int sector;
     bool is_selecting_sector;
     ntag_update_cb_t update_cb;
@@ -269,6 +269,8 @@ static void nfc_callback(void *p_context, hal_nfc_event_t event, const uint8_t *
         // NRF_LOG_INFO("NFC Command Received: %x", p_data[0]);
         if (!ntag_emu.busy) {
             nfc_received_process(p_data, data_length, ntag_emu.ntag.data);
+        } else {
+            NRF_LOG_DEBUG("NFC: cmd dropped (busy)");
         }
         break;
     case HAL_NFC_EVENT_DATA_TRANSMITTED:
