@@ -251,7 +251,9 @@ static void nfc_callback(void *p_context, hal_nfc_event_t event, const uint8_t *
         break;
     case HAL_NFC_EVENT_COMMAND:
         // NRF_LOG_INFO("NFC Command Received: %x", p_data[0]);
-        nfc_received_process(p_data, data_length, ntag_emu.ntag.data);
+        if (!ntag_emu.busy) {
+            nfc_received_process(p_data, data_length, ntag_emu.ntag.data);
+        }
         break;
     case HAL_NFC_EVENT_DATA_TRANSMITTED:
         // NRF_LOG_INFO("NFC EVENT Data Transmitted");
