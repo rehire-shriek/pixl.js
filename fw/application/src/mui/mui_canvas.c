@@ -107,7 +107,7 @@ void mui_canvas_get_clip_window(mui_canvas_t *p_canvas, mui_rect_t *p_rect) {
 }
 void mui_canvas_set_clip_window(mui_canvas_t *p_canvas, mui_rect_t *p_rect) {
     u8g2_SetClipWindow(p_canvas->fb, p_rect->x + p_canvas->offset_x, p_rect->y + p_canvas->offset_y,
-                       p_rect->x + p_rect->w, p_rect->y + p_rect->h);
+                       p_rect->x + p_rect->w + p_canvas->offset_x, p_rect->y + p_rect->h + p_canvas->offset_y);
 }
 
 uint8_t mui_canvas_get_draw_color(mui_canvas_t *p_canvas) { return u8g2_GetDrawColor(p_canvas->fb); }
