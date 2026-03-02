@@ -1,4 +1,5 @@
-FROM ubuntu:22.04
+# Pinned 2026-03-02 for tag-hijack prevention (apt packages still mutable)
+FROM ubuntu:22.04@sha256:3ba65aa20f86a0fad9df2b2c259c613df006b2e6d0bfcc8a146afb8c525a9751
 
 RUN mkdir /builds && \
     apt-get update && \
@@ -8,9 +9,10 @@ RUN mkdir /builds && \
     apt-get autoremove -y && \
     apt-get clean
 
-RUN wget -O archive.tar.bz2 "https://developer.arm.com/-/media/Files/downloads/gnu/12.2.rel1/binrel/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi.tar.xz?rev=7bd049b7a3034e64885fa1a71c12f91d&hash=732D909FA8F68C0E1D0D17D08E057619" && \
-    tar -vxf archive.tar.bz2 -C /opt && \
-    rm archive.tar.bz2 
+RUN wget -O archive.tar.xz "https://developer.arm.com/-/media/Files/downloads/gnu/12.2.rel1/binrel/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi.tar.xz?rev=7bd049b7a3034e64885fa1a71c12f91d&hash=732D909FA8F68C0E1D0D17D08E057619" && \
+    echo "84be93d0f9e96a15addd490b6e237f588c641c8afdf90e7610a628007fc96867  archive.tar.xz" | sha256sum -c && \
+    tar -vxf archive.tar.xz -C /opt && \
+    rm archive.tar.xz
 
 ENV PATH=/opt/arm-gnu-toolchain-12.2.rel1-x86_64-arm-none-eabi/bin:$PATH
 
